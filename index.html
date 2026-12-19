@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>I love you Krisha</title>
+<meta name="claude:search" content="Animated pixel-art bouquet of pink tulips wrapped in kraft paper with a pink ribbon, with the words I love you Krisha glowing behind it. Petals drift down over a dark room with soft light rays. Tap to replay the growing animation. A romantic gift page, similar to dot-art flower animations.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pacifico&display=swap">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0;background:#050304}
+body{display:flex;align-items:center;justify-content:center;overflow:hidden}
+.w{position:relative;height:min(100%,calc(100vw*20/9));aspect-ratio:9/20;max-width:100%}
+canvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;cursor:pointer}
+.mark{position:absolute;left:8px;bottom:19.5%;font:600 10px/1 ui-monospace,Menlo,Consolas,monospace;color:#e9d9c8;letter-spacing:.02em;pointer-events:none}
+.code{position:absolute;left:0;right:0;bottom:0;height:19%;margin:0;padding:4px 8px;box-sizing:border-box;overflow:hidden;font:9px/1.4 ui-monospace,Menlo,Consolas,monospace;color:#c9b8a6;white-space:pre;background:linear-gradient(transparent,rgba(4,2,3,.9) 30%);pointer-events:none;display:flex;align-items:flex-end}
+</style>
+</head>
+<body>
+<div class="w"><canvas id="c" width="144" height="320" aria-label="Pink tulip bouquet with the words I love you Krisha behind it"></canvas><div class="mark">yashvortex</div><pre class="code" id="code"></pre></div>
+<script>
+// ---- Yahan apna text badal sakte ho ----
+const LINES = ['I love you', 'Krisha'];
+// ----------------------------------------
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const W = 144, H = 320, BX = 72, BY = 205;
+const codeEl = document.getElementById('code');
+const SRC = `for petal in range(3):
+  outer = petal % 2 == 0
+  turn = rng.uniform(-0.18, 0.18)
+  height = TULIP_HEIGHT * tall
+  r = np.polyval(profile, s)
+  r *= 1 + flare * s ** 2
+  color = mix(PETAL_DEEP, PETAL_PINK, flame)
+  vein = 0.5 + 0.5 * np.sin(14 * u)
+  border = 0.78 + 0.07 * np.sin(17 * s)
+  if not outer:
+    color = mix(color, PETAL_PALE, 0.3)
+  grid.append(surface_grid(r, height))
+  self._add_path(i, grid, color)
+`;
+const B4 = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
+function dither() {
+  const im = ctx.getImageData(0, 0, W, H), d = im.data;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const th = (B4[(y & 3) * 4 + (x & 3)] / 16 - .5) * 38, i = (y * W + x) * 4;
+    for (let c = 0; c < 3; c++) d[i + c] = Math.round(clamp((d[i + c] + th) / 255) * 7) / 7 * 255;
+  }
+  ctx.putImageData(im, 0, 0);
+}
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let seed = 7;
+const r = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const ease = x => 1 - Math.pow(1 - clamp(x), 3);
+const ease2 = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+
+// tulips
+const tulips = [];
+for (let i = 0; i < 46; i++) {
+  const f = (i / 45) * 2 - 1 + (r() - .5) * .1;
+  tulips.push({ a: f * .5 + (r() - .5) * .06, L: (150 - Math.abs(f) * 42) * (.8 + r() * .2),
+    s: 9 + r() * 3, h: 346 + r() * 14, l: r() * 8 - 4, ph: r() * 6.28, d: 1.2 + i * .06 + r() * .2, sx: (r() - .5) * 6 });
+}
+for (let i = 0; i < 24; i++) {
+  const f = (i / 23) * 2 - 1 + (r() - .5) * .12;
+  tulips.push({ a: f * .6 + (r() - .5) * .06, L: 58 + r() * 40 - Math.abs(f) * 4, s: 10 + r() * 3, h: 346 + r() * 14, l: r() * 8 - 4, ph: r() * 6.28, d: 1.6 + i * .06 + r() * .2, sx: (r() - .5) * 6 });
+}
+tulips.sort((p, q) => q.L - p.L);
+// leaves
+const leaves = [];
+for (let i = 0; i < 9; i++) leaves.push({ a: (i / 8 * 2 - 1) * .62 + (r() - .5) * .1, L: 70 + r() * 28, w: 5 + r() * 3, d: .3 + r() * .6 });
+// petals
+const parts = [];
+for (let i = 0; i < 34; i++) parts.push({ x: r() * W, y: r() * H, vy: 6 + r() * 9, ph: r() * 6.28, s: r() < .5 ? 2 : 3, c: ['#d9687a', '#e98a94', '#b9485a', '#f2a6ad'][i % 4] });
+
+const swirl = [];
+for (let i = 0; i < 16; i++) swirl.push({ ph: r() * 6.28, w: (.7 + r() * .5) * (i % 2 ? 1 : -1), rx: 60 + r() * 14, y0: r() * 200, vy: 10 + r() * 12, s: 2 + r() * 1.6, c: ['#d9687a', '#e98a94', '#b9485a', '#f2a6ad'][i % 4] });
+function swirlDraw(t, front, a) {
+  for (const p of swirl) {
+    const th = p.ph + t * p.w, z = Math.sin(th);
+    if ((z > 0) !== front) continue;
+    const yy = (p.y0 + t * p.vy) % 200, fade = clamp(Math.min(yy, 200 - yy) / 25);
+    ctx.globalAlpha = a * fade * (.55 + .45 * Math.abs(z));
+    ctx.fillStyle = p.c; ctx.save(); ctx.translate(BX + Math.cos(th) * p.rx, 40 + yy); ctx.rotate(th * 2 + t);
+    ctx.beginPath(); ctx.ellipse(0, 0, p.s * 1.5, p.s * .85, 0, 0, 6.28); ctx.fill(); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+function tulip(p, t, g) {
+  const sway = Math.sin(t * 1.1 + p.ph) * .018;
+  const a = p.a + sway, L = p.L * g;
+  const x = BX + Math.sin(a) * L + p.sx * (1 - g), y = BY - Math.cos(a) * L;
+  ctx.strokeStyle = '#4a7538'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(BX + p.sx * .3, BY); ctx.quadraticCurveTo(BX + (x - BX) * .3, BY - (BY - y) * .55, x, y); ctx.stroke();
+  const s = p.s * clamp(g * 1.2);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+  const hu = p.h, li = p.l;
+  // back petals
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = `hsl(${hu},58%,${40 + li}%)`;
+    ctx.beginPath(); ctx.moveTo(0, s * .6);
+    ctx.bezierCurveTo(side * s * .8, s * .35, side * s * .7, -s * .7, side * s * .22, -s * .98);
+    ctx.quadraticCurveTo(side * s * .05, -s * .5, 0, -s * .2); ctx.fill();
+  }
+  // front petal
+  const gr = ctx.createLinearGradient(0, -s, 0, s * .6);
+  gr.addColorStop(0, `hsl(${hu},85%,${80 + li}%)`); gr.addColorStop(.45, `hsl(${hu},70%,${66 + li}%)`); gr.addColorStop(1, `hsl(${hu},60%,${50 + li}%)`);
+  ctx.fillStyle = gr;
+  ctx.beginPath(); ctx.moveTo(-s * .45, s * .55);
+  ctx.bezierCurveTo(-s * .68, -s * .1, -s * .35, -s * .95, 0, -s * 1.05);
+  ctx.bezierCurveTo(s * .35, -s * .95, s * .68, -s * .1, s * .45, s * .55);
+  ctx.quadraticCurveTo(0, s * .82, -s * .45, s * .55); ctx.fill();
+  ctx.strokeStyle = `hsla(${hu},50%,38%,.55)`; ctx.lineWidth = .6;
+  ctx.beginPath(); ctx.moveTo(0, s * .5); ctx.lineTo(0, -s * .6); ctx.stroke();
+  ctx.restore();
+}
+
+function paperBack() {
+  const g = ctx.createLinearGradient(14, 0, 130, 0);
+  g.addColorStop(0, '#7c5530'); g.addColorStop(.5, '#a8794a'); g.addColorStop(1, '#6f4a29');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(16, 94);
+  ctx.quadraticCurveTo(28, 152, 66, 210); ctx.lineTo(78, 210);
+  ctx.quadraticCurveTo(116, 152, 128, 94); ctx.quadraticCurveTo(72, 126, 16, 94); ctx.fill();
+}
+function paperFront() {
+  const g = ctx.createLinearGradient(18, 0, 126, 0);
+  g.addColorStop(0, '#b78a56'); g.addColorStop(.35, '#dcb283'); g.addColorStop(.7, '#c79c68'); g.addColorStop(1, '#a37a49');
+  const path = () => { ctx.beginPath(); ctx.moveTo(18, 124); ctx.quadraticCurveTo(72, 156, 126, 124);
+    ctx.quadraticCurveTo(114, 172, 80, 208); ctx.lineTo(79, 238); ctx.lineTo(65, 238); ctx.lineTo(64, 208);
+    ctx.quadraticCurveTo(30, 172, 18, 124); };
+  path(); ctx.fillStyle = g; ctx.fill();
+  ctx.save(); path(); ctx.clip();
+  for (let i = 0; i < 15; i++) {
+    const u = i / 14, x = 18 + u * 108, y = 124 + Math.sin(u * Math.PI) * 24;
+    ctx.strokeStyle = i % 2 ? 'rgba(90,55,25,.35)' : 'rgba(255,230,190,.22)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(BX, 206); ctx.lineTo(x, y); ctx.stroke();
+  }
+  ctx.restore();
+}
+function band(k) {
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(18, 124); ctx.quadraticCurveTo(72, 156, 126, 124); ctx.quadraticCurveTo(114, 172, 80, 208); ctx.lineTo(79, 238); ctx.lineTo(65, 238); ctx.lineTo(64, 208); ctx.quadraticCurveTo(30, 172, 18, 124); ctx.clip();
+  ctx.beginPath(); ctx.rect(BX - 80 * k, 0, 160 * k, H); ctx.clip();
+  const g = ctx.createLinearGradient(14, 0, 130, 0);
+  g.addColorStop(0, '#c84a63'); g.addColorStop(.3, '#f08fa0'); g.addColorStop(.55, '#e46c83'); g.addColorStop(1, '#bf405a');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(10, 158); ctx.quadraticCurveTo(72, 178, 134, 158); ctx.lineTo(134, 174); ctx.quadraticCurveTo(72, 194, 10, 174); ctx.fill();
+  ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,225,230,.55)'; ctx.beginPath(); ctx.moveTo(10, 162); ctx.quadraticCurveTo(72, 182, 134, 162); ctx.stroke();
+  ctx.strokeStyle = 'rgba(120,30,55,.45)'; ctx.beginPath(); ctx.moveTo(10, 174); ctx.quadraticCurveTo(72, 194, 134, 174); ctx.stroke();
+  ctx.restore();
+}
+function ribbon() {
+  ctx.fillStyle = '#e8808d'; ctx.strokeStyle = '#a84557'; ctx.lineWidth = .8;
+  for (const [x, y, rot] of [[58, 203, -.35], [86, 203, .35]]) {
+    ctx.beginPath(); ctx.ellipse(x, y, 11, 6.5, rot, 0, 6.28); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#c85c6e'; ctx.beginPath(); ctx.ellipse(x + (x < 72 ? 1 : -1), y + 1, 6, 3, rot, 0, 6.28); ctx.fill(); ctx.fillStyle = '#e8808d';
+  }
+  ctx.beginPath(); ctx.moveTo(70, 207); ctx.quadraticCurveTo(62, 218, 58, 230); ctx.lineTo(65, 228); ctx.lineTo(71, 211); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(74, 207); ctx.quadraticCurveTo(82, 218, 87, 229); ctx.lineTo(80, 227); ctx.lineTo(73, 211); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#f09aa5'; ctx.beginPath(); ctx.ellipse(72, 206, 4.5, 3.6, 0, 0, 6.28); ctx.fill(); ctx.stroke();
+}
+function loveText(t) {
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const sizes = [16, 25], ys = [20, 46], bob = Math.sin(t * 1.3) * .8;
+  LINES.forEach((ln, i) => {
+    ctx.font = `${sizes[i] || 24}px Pacifico, 'Brush Script MT', cursive`;
+    const pr = ease2((t - .5 - i * 1.5) / 1.6);
+    if (pr <= 0) return;
+    const tw = ctx.measureText(ln).width;
+    ctx.save(); ctx.beginPath(); ctx.rect(BX - tw / 2 - 8, 0, (tw + 16) * pr, H); ctx.clip();
+    ctx.shadowColor = `rgba(255,110,140,${.75 + .2 * Math.sin(t * 2)})`; ctx.shadowBlur = 9;
+    ctx.fillStyle = '#ffd3da'; ctx.fillText(ln, BX, (ys[i] || 70 + i * 28) + bob);
+    ctx.shadowBlur = 0; ctx.fillStyle = '#fff0f2'; ctx.fillText(ln, BX, (ys[i] || 70 + i * 28) + bob - .4);
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
+let t0 = null, last = 0;
+cv.addEventListener('pointerdown', () => { t0 = null; });
+function frame(now) {
+  if (t0 === null) { t0 = now; last = now; }
+  const t = reduce ? 12 : (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
+  // background
+  const bg = ctx.createRadialGradient(72, 130, 10, 72, 130, 190);
+  bg.addColorStop(0, '#2b1a14'); bg.addColorStop(1, '#040203');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  for (let k = 0; k < 3; k++) {
+    ctx.fillStyle = `rgba(255,205,150,${.045 + .03 * Math.sin(t * .8 + k * 2)})`;
+    ctx.beginPath(); ctx.moveTo(-10 + k * 16, 0); ctx.lineTo(28 + k * 16, 0); ctx.lineTo(125 + k * 38, H); ctx.lineTo(40 + k * 38, H); ctx.fill();
+  }
+  loveText(t);
+  swirlDraw(t, false, clamp((t - 2) / 2));
+  ctx.save(); ctx.translate(0, 18);
+  const pw = ease2((t - 2.2) / 2.6), rp = ease2((t - 4.4) / 1);
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 242 - 152 * pw, W, 160); ctx.clip(); paperBack(); ctx.restore();
+  // leaves
+  for (const lf of leaves) {
+    const g = ease2((t - lf.d) / 2), a = lf.a + Math.sin(t + lf.a * 5) * .015, L = lf.L * g;
+    const ex = BX + Math.sin(a) * L, ey = BY - Math.cos(a) * L;
+    ctx.fillStyle = '#3f6c33'; ctx.beginPath(); ctx.moveTo(BX, BY - 14);
+    ctx.quadraticCurveTo(BX + Math.sin(a) * L * .5 - lf.w, BY - Math.cos(a) * L * .55, ex, ey);
+    ctx.quadraticCurveTo(BX + Math.sin(a) * L * .55 + lf.w, BY - Math.cos(a) * L * .45, BX, BY - 14); ctx.fill();
+  }
+  for (const p of tulips) tulip(p, t, ease2((t - p.d) / 2.2));
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 242 - 152 * pw, W, 160); ctx.clip(); paperFront(); ctx.restore();
+  band(ease2((t - 4.2) / 1.1));
+  if (rp > 0) { ctx.save(); ctx.translate(BX, 206); ctx.scale(rp, rp); ctx.translate(-BX, -206); ribbon(); ctx.restore(); }
+  ctx.restore();
+  swirlDraw(t, true, clamp((t - 2) / 2));
+  // falling petals
+  const pf = clamp((t - 1.5) / 2);
+  for (const p of parts) {
+    if (!reduce) { p.y += p.vy * dt; if (p.y > H + 4) { p.y = -4; p.x = r() * W; } }
+    ctx.globalAlpha = pf; ctx.fillStyle = p.c;
+    ctx.fillRect(Math.round(p.x + Math.sin(t * 1.4 + p.ph) * 5), Math.round(p.y), p.s, p.s - (p.s > 2 ? 1 : 0));
+  }
+  ctx.globalAlpha = 1;
+  dither();
+  const n = Math.floor(Math.max(0, t - 1) * 45);
+  codeEl.textContent = SRC.slice(0, reduce ? SRC.length : n).split('\n').slice(-6).join('\n') + (Math.floor(t * 2) % 2 ? '\u258C' : '');
+  if (!reduce) requestAnimationFrame(frame);
+}
+cv.getContext('2d').imageSmoothingEnabled = false;
+requestAnimationFrame(frame);
+if (document.fonts && document.fonts.load) document.fonts.load('20px Pacifico');
+if (reduce) document.fonts.ready.then(() => requestAnimationFrame(frame));
+</script>
+</body>
+</html>
